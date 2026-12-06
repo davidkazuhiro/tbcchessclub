@@ -47,9 +47,10 @@
   const rbody = rtable.querySelector('tbody');
   (data.ratings || []).forEach((p, i) => {
     const tr = el('tr');
-    tr.appendChild(el('td', 'muted', p.games > 0 ? String(i + 1) : '–'));
+    tr.appendChild(el('td', 'muted', p.rank ? String(p.rank) : '–'));
     const td = el('td');
     td.appendChild(playerNode(p.handle, ''));
+    if (p.membership === 'extended') td.appendChild(el('span', 'elo', ' extended'));
     tr.appendChild(td);
     tr.appendChild(el('td', 'num', String(p.rating)));
     tr.appendChild(el('td', 'num', String(p.games)));

@@ -95,11 +95,19 @@ function computeRatings(games, playerMap) {
     g.whiteDelta = Math.round(dw * 10) / 10;
     g.blackDelta = Math.round(db * 10) / 10;
   }
-  // Extended members still count as opponents above, but are not ranked.
-  return Object.entries(table)
-    .filter(([key]) => playerMap[key]?.membership === 'full')
-    .map(([, p]) => p)
-    .map((p) => ({ ...p, rating: Math.round(p.rating), peak: Math.round(p.peak) }))
+  // Full members are always listed. Extended members are listed once they have played.
+  // Rank numbers go to full members only, in rating order.
+  const list = Object.entries(table)
+    .filter(([key, p]) => {
+      const m = playerMap[key]?.membership;
+      return m === 'full' || (m === 'extended' && p.games > 0);
+    })
+    .map(([key, p]) => ({
+      ...p,
+      membership: playerMap[key].membership,
+      rating: Math.round(p.rating),
+      peak: Math.round(p.peak),
+    }))
     .sort(
       (a, b) =>
         (b.games > 0) - (a.games > 0) ||
@@ -107,6 +115,9 @@ function computeRatings(games, playerMap) {
         b.games - a.games ||
         a.handle.localeCompare(b.handle),
     );
+  let rank = 0;
+  for (const p of list) p.rank = p.membership === 'full' && p.games > 0 ? ++rank : null;
+  return list;
 }
 
 // Writes [WhiteClubElo] / [BlackClubElo] (rating before the game) into each PGN, and
