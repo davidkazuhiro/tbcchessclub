@@ -15,6 +15,7 @@
   // games: { white, black, result: '1-0' | '0-1' | '1/2-1/2' }, in the order they were played.
   // playerMap: lower-case handle -> { membership: 'full' | 'extended' | null }.
   // opts.annotate: also write whiteBefore/blackBefore/whiteDelta/blackDelta onto each game.
+  // opts.listAllFull: also list every full member who has not played yet, on 1500 at the bottom.
   //
   // Returns the players who have played, in rating order. Full members get a rank number
   // (#1, #2, ...); extended members are listed in the same order without one. Players not in
@@ -27,6 +28,11 @@
         handle: h, rating: START_RATING, peak: START_RATING,
         games: 0, wins: 0, draws: 0, losses: 0,
       });
+    if (opts && opts.listAllFull) {
+      for (const [key, info] of Object.entries(playerMap)) {
+        if (info && info.membership === 'full') get(info.chesscom || key);
+      }
+    }
     const kFor = (p) => (p.peak >= 2400 ? 10 : p.games < 30 ? 40 : 20);
     const clamp = (x) => Math.max(-400, Math.min(400, x));
 
@@ -63,9 +69,15 @@
         rating: Math.round(p.rating),
         peak: Math.round(p.peak),
       }))
-      .sort((a, b) => b.rating - a.rating || b.games - a.games || a.handle.localeCompare(b.handle));
+      .sort(
+        (a, b) =>
+          (b.games > 0) - (a.games > 0) ||
+          b.rating - a.rating ||
+          b.games - a.games ||
+          a.handle.localeCompare(b.handle),
+      );
     let rank = 0;
-    for (const p of list) p.rank = p.membership === 'full' ? ++rank : null;
+    for (const p of list) p.rank = p.membership === 'full' && p.games > 0 ? ++rank : null;
     return list;
   }
 

@@ -66,4 +66,11 @@ const b = computeRatings([{ white: 'bob', black: 'alice', result: '1-0' }], play
 assert.equal(row(a, 'alice').rating, 1520);
 assert.equal(row(b, 'alice').rating, 1480);
 
+// listAllFull: unplayed full members appear at the bottom on 1500 with no rank
+list = computeRatings([{ white: 'alice', black: 'carol', result: '1-0' }], players, { listAllFull: true });
+assert.deepEqual(list.map((p) => [p.handle, p.rating, p.rank, p.games]), [
+  ['alice', 1520, 1, 1], ['bob', 1500, null, 0], ['dave', 1500, null, 0], ['carol', 1480, null, 1],
+].sort((x, y) => (y[3] > 0) - (x[3] > 0) || y[1] - x[1] || x[0].localeCompare(y[0])));
+assert.ok(!row(computeRatings([], players, { listAllFull: true }), 'carol'), 'extended members only once played');
+
 console.log('rating: all tests passed');

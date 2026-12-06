@@ -146,6 +146,7 @@
       return window.TBCRating.computeRatings(
         otbGames.map((g) => ({ white: g.white, black: g.black, result: g.result })),
         players,
+        { listAllFull: true },
       );
     }
     const members = Object.values(players)
@@ -184,7 +185,7 @@
     $('ranking-note').textContent = otb
       ? 'Club Elo calculated from the OTB games in the PGN files: everyone starts on 1500, with FIDE K-factors ' +
         '(40 for a player\'s first 30 games, 20 after that, 10 once 2400 has been reached). ' +
-        'Only full members are ranked; extended members show a rating once they have played.'
+        'Full members who have not played yet are listed on 1500 without a rank. Only full members are ranked; extended members show a rating once they have played.'
       : 'These are the players\' own chess.com ratings for this game type, not calculated by the club. ' +
         'Played and W-D-L count games between club members only. Only full members are ranked.' +
         (statsState === 'loading' ? ' Loading current ratings…' : '') +

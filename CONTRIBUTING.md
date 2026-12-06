@@ -127,8 +127,9 @@ both follow it. Full members get a rank number; extended members are listed with
 - **OTB:** a club Elo, calculated from the PGN files in `pgn/`. The site replays every game in
   date order. Everyone starts on 1500. K-factors follow FIDE: 40 for a player's first 30 games,
   20 afterwards, and 10 once the player has reached 2400. Rating differences are capped at 400
-  points. FIDE's under-18 rule is not applied, since the PGNs carry no age. Only players who
-  have played an OTB game are listed.
+  points. FIDE's under-18 rule is not applied, since the PGNs carry no age. Every full member is
+  listed, those with no OTB games yet on 1500 without a rank at the bottom; extended members
+  appear once they have played.
 - **chess.com types:** the players' own chess.com ratings, shown as they are. Nothing is
   calculated by the club. The rating is the player's current chess.com rating for that game
   type. Chess.com publishes none for variants such as Chess960, so there the rating from the
