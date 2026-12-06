@@ -57,7 +57,9 @@ h2 { margin: 2rem 0 0; font-size: 1.1rem; }
 .note { font-size: .8rem; margin: .5rem 0 0; }
 td.num { font-variant-numeric: tabular-nums; }
 
-.chips { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .75rem; }
+.chips { display: flex; flex-direction: column; gap: .5rem; margin-top: .75rem; }
+.chip-group { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.chip-label { min-width: 4.5rem; font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
 .chip {
   font: inherit; font-size: .85rem; cursor: pointer;
   padding: .25rem .7rem; border-radius: 999px;

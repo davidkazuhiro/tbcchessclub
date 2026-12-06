@@ -81,5 +81,48 @@
     return list;
   }
 
-  return { computeRatings, START_RATING };
+  // Ranking by a platform's own ratings (chess.com, Lichess); nothing is calculated.
+  //  games: finished games of ONE type: { white, black, result, whiteRating, blackRating, endTime }.
+  //  members: [{ key, handle, membership }] where key is the lower-case account name on the platform.
+  //  currentFn(key): the player's current platform rating for this type, or null.
+  //  rating = currentFn(key) when there is one, otherwise the rating in their latest game of this type
+  //  between members (source 'game'). Members with neither are not listed.
+  //  games/wins/draws/losses count games between members only. Full members get a rank number.
+  function rankObserved(games, members, currentFn) {
+    const latest = {};
+    const rec = {};
+    const bump = (u, s) => {
+      const r = (rec[u] = rec[u] || { games: 0, wins: 0, draws: 0, losses: 0 });
+      r.games += 1;
+      if (s === 1) r.wins += 1; else if (s === 0) r.losses += 1; else r.draws += 1;
+    };
+    for (const g of [...games].sort((a, b) => a.endTime - b.endTime)) {
+      const w = g.white.toLowerCase();
+      const b = g.black.toLowerCase();
+      if (g.whiteRating) latest[w] = g.whiteRating;
+      if (g.blackRating) latest[b] = g.blackRating;
+      const sw = g.result === '1-0' ? 1 : g.result === '0-1' ? 0 : 0.5;
+      bump(w, sw);
+      bump(b, 1 - sw);
+    }
+    const list = [];
+    for (const m of members) {
+      const current = currentFn(m.key);
+      const rating = current || latest[m.key] || null;
+      if (!rating) continue;
+      list.push({
+        handle: m.handle,
+        membership: m.membership,
+        rating,
+        source: current ? 'profile' : 'game',
+        ...(rec[m.key] || { games: 0, wins: 0, draws: 0, losses: 0 }),
+      });
+    }
+    list.sort((a, b) => b.rating - a.rating || b.games - a.games || a.handle.localeCompare(b.handle));
+    let rank = 0;
+    for (const p of list) p.rank = p.membership === 'full' ? ++rank : null;
+    return list;
+  }
+
+  return { computeRatings, rankObserved, START_RATING };
 });

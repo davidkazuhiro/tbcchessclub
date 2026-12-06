@@ -1,9 +1,9 @@
 // Loads game history from chess.com's public API and keeps only games played
 // between club members. Works in the browser (window.TBCChesscom) and in Node (tests).
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory();
-  else root.TBCChesscom = factory();
-})(typeof self !== 'undefined' ? self : this, function () {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./rating.js'));
+  else root.TBCChesscom = factory(root.TBCRating);
+})(typeof self !== 'undefined' ? self : this, function (Rating) {
   'use strict';
 
   const API = 'https://api.chess.com/';
@@ -160,49 +160,18 @@
     return stats;
   }
 
-  // Ranking by chess.com's own ratings; nothing is calculated here.
-  //  - rating: the player's current chess.com rating for this type when /stats has one,
-  //    otherwise the rating they had in their latest game of this type between members.
-  //  - games/wins/draws/losses: their games of this type against other members.
-  //  - Full members get a rank number; extended members are listed without one.
-  // members: [{ key, handle, membership }] (key is the lower-case chess.com username).
+  // Ranking by chess.com's own ratings; nothing is calculated here (see TBCRating.rankObserved).
+  // The current rating comes from /stats where chess.com publishes one for the type.
   function rankByRating(type, games, members, stats) {
-    const latest = {};
-    const rec = {};
-    const ordered = games.filter((g) => g.type === type).sort((a, b) => a.endTime - b.endTime);
-    const bump = (u, s) => {
-      const r = (rec[u] ||= { games: 0, wins: 0, draws: 0, losses: 0 });
-      r.games += 1;
-      if (s === 1) r.wins += 1; else if (s === 0) r.losses += 1; else r.draws += 1;
-    };
-    for (const g of ordered) {
-      const w = g.white.toLowerCase();
-      const b = g.black.toLowerCase();
-      if (g.whiteRating) latest[w] = g.whiteRating;
-      if (g.blackRating) latest[b] = g.blackRating;
-      const sw = g.result === '1-0' ? 1 : g.result === '0-1' ? 0 : 0.5;
-      bump(w, sw);
-      bump(b, 1 - sw);
-    }
     const statsKey = STATS_KEYS[type];
-    const list = [];
-    for (const m of members) {
-      const s = stats && stats.get(m.key);
-      const current = statsKey && s && s[statsKey] && s[statsKey].last && s[statsKey].last.rating;
-      const rating = current || latest[m.key] || null;
-      if (!rating) continue;
-      list.push({
-        handle: m.handle,
-        membership: m.membership,
-        rating,
-        source: current ? 'profile' : 'game',
-        ...(rec[m.key] || { games: 0, wins: 0, draws: 0, losses: 0 }),
-      });
-    }
-    list.sort((a, b) => b.rating - a.rating || b.games - a.games || a.handle.localeCompare(b.handle));
-    let rank = 0;
-    for (const p of list) p.rank = p.membership === 'full' ? ++rank : null;
-    return list;
+    return Rating.rankObserved(
+      games.filter((g) => g.type === type),
+      members,
+      (key) => {
+        const s = stats && stats.get(key);
+        return (statsKey && s && s[statsKey] && s[statsKey].last && s[statsKey].last.rating) || null;
+      },
+    );
   }
 
   return { load, toGame, gameType, loadStats, rankByRating, STATS_KEYS };

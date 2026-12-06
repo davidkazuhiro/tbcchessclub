@@ -45,10 +45,20 @@ hand: `node scripts/sync-chesscom.mjs`.
 Until the monthly sync runs, the live part covers the extra month, so nothing goes missing.
 `config.json` → `chesscomSince` is only used when there is no archive.
 
-The Club Ranking follows the selected game type: club Elo for OTB (calculated, `assets/rating.js`),
-and chess.com's own ratings for the chess.com types (read from the public API, not calculated).
+## Lichess
 
-Tests: `node test/chesscom.test.mjs`, `node test/sync.test.mjs` and `node test/rating.test.mjs`.
+Lichess games are loaded live in the visitor's browser (`assets/lichess.js`), with no archive in
+the repository. For every pair of members who have `accounts.lichess` in `players.json`, it asks
+Lichess for the games between those two (one request at a time, as Lichess asks). Lichess's
+current ratings come from its public profile API, fetched the first time a Lichess type is
+opened. If the volume of games grows, an archive like the chess.com one can be added.
+
+## Rankings
+
+The Club Ranking follows the selected game type: club Elo for OTB (calculated, `assets/rating.js`),
+and the platform's own ratings for the chess.com and Lichess types (read from the public APIs, not calculated).
+
+Tests: `node test/chesscom.test.mjs`, `node test/sync.test.mjs` and `node test/rating.test.mjs` and `node test/lichess.test.mjs`.
 
 ## One-time setup
 

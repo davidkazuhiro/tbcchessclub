@@ -85,8 +85,9 @@ platform recorded so far:
   `membership` is left out of the Ratings table; their games still show in the match list.
 - `accounts.chesscom` is the chess.com username. The site shows it as the player's name and
   links it to their chess.com profile. Use the capitalisation chess.com shows.
-- We do not store real names. Another platform or attribute can be added next to
-  `accounts` later, for example `"lichess": "..."` inside `accounts`.
+- `accounts.lichess` is the Lichess username, if the member has one. Members with a Lichess
+  username appear in the Lichess part of the game-type selector. We do not store real names.
+  Other platforms or attributes can be added next to these later.
 - For a player with no chess.com account, set `"accounts": { "chesscom": null }`; the handle is shown
   without a link.
 - A player missing from the file still works: the handle from the PGN is shown and linked
@@ -120,8 +121,8 @@ cd _site && python3 -m http.server 8000
 
 ## How the Club Ranking works
 
-The page has one game-type selector at the top (OTB, Bullet, Blitz, Rapid, Daily, and variants
-such as Chess960). Only one can be selected at a time, and the Club Ranking and the match list
+The page has one game-type selector at the top (OTB; chess.com Bullet, Blitz, Rapid, Daily and variants
+such as Chess960; Lichess Bullet, Blitz, Rapid, Classical, Correspondence and variants). Only one can be selected at a time, and the Club Ranking and the match list
 both follow it. Full members get a rank number; extended members are listed without one.
 
 - **OTB:** a club Elo, calculated from the PGN files in `pgn/`. The site replays every game in
@@ -130,6 +131,10 @@ both follow it. Full members get a rank number; extended members are listed with
   points. FIDE's under-18 rule is not applied, since the PGNs carry no age. Every full member is
   listed, those with no OTB games yet on 1500 without a rank at the bottom; extended members
   appear once they have played.
+- **Lichess types:** the same idea with Lichess's own ratings (Bullet, Blitz, Rapid, Classical,
+  Correspondence, plus UltraBullet and variants once a club game exists in them). Only members
+  with `accounts.lichess` in `players.json` appear. A rating shows once the player has played a
+  rated game in that category on Lichess.
 - **chess.com types:** the players' own chess.com ratings, shown as they are. Nothing is
   calculated by the club. The rating is the player's current chess.com rating for that game
   type. Chess.com publishes none for variants such as Chess960, so there the rating from the
