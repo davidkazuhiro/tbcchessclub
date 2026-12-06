@@ -51,6 +51,45 @@ function splitGames(text) {
 
 const num = (v) => (v && /^\d+$/.test(v) ? Number(v) : null);
 
+// Club ratings: Elo with FIDE K-factors, replayed in date order.
+//  K = 40 for a player's first 30 games, 20 afterwards, 10 once they have reached 2400.
+//  Rating differences are capped at 400 points, as FIDE does. Everyone starts on 1500.
+//  FIDE's under-18 rule is not applied because the PGNs carry no age.
+const START_RATING = 1500;
+
+function computeRatings(games) {
+  const table = {};
+  const get = (h) =>
+    (table[h.toLowerCase()] ??= {
+      handle: h, rating: START_RATING, peak: START_RATING,
+      games: 0, wins: 0, draws: 0, losses: 0,
+    });
+  const kFor = (p) => (p.peak >= 2400 ? 10 : p.games < 30 ? 40 : 20);
+  const clamp = (x) => Math.max(-400, Math.min(400, x));
+
+  const ordered = [...games].sort((a, b) => a.date.localeCompare(b.date) || a.file.localeCompare(b.file));
+  for (const g of ordered) {
+    const w = get(g.white);
+    const b = get(g.black);
+    const ew = 1 / (1 + 10 ** (clamp(b.rating - w.rating) / 400));
+    const sw = g.result === '1-0' ? 1 : g.result === '0-1' ? 0 : 0.5;
+    const dw = kFor(w) * (sw - ew);
+    const db = kFor(b) * (1 - sw - (1 - ew));
+    w.rating += dw;
+    b.rating += db;
+    for (const [p, s] of [[w, sw], [b, 1 - sw]]) {
+      p.games += 1;
+      if (s === 1) p.wins += 1; else if (s === 0) p.losses += 1; else p.draws += 1;
+      p.peak = Math.max(p.peak, p.rating);
+    }
+    g.whiteDelta = Math.round(dw * 10) / 10;
+    g.blackDelta = Math.round(db * 10) / 10;
+  }
+  return Object.values(table)
+    .map((p) => ({ ...p, rating: Math.round(p.rating), peak: Math.round(p.peak) }))
+    .sort((a, b) => b.rating - a.rating || b.games - a.games || a.handle.localeCompare(b.handle));
+}
+
 async function main() {
   let files = [];
   try {
@@ -128,6 +167,7 @@ async function main() {
     process.exit(1);
   }
 
+  const ratings = computeRatings(games);
   games.sort((a, b) => b.date.localeCompare(a.date) || a.file.localeCompare(b.file));
 
   await rm(OUT, { recursive: true, force: true });
@@ -137,7 +177,7 @@ async function main() {
   await cp(path.join(ROOT, 'assets'), path.join(OUT, 'assets'), { recursive: true });
   await writeFile(
     path.join(OUT, 'data', 'games.json'),
-    JSON.stringify({ generated: new Date().toISOString(), players: playerMap, games }, null, 2),
+    JSON.stringify({ generated: new Date().toISOString(), players: playerMap, ratings, games }, null, 2),
   );
   console.log(`Built ${games.length} game(s) from ${files.length} file(s) into _site/`);
 }

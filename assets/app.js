@@ -43,6 +43,21 @@
     return (players[handle.toLowerCase()] || { name: handle }).name;
   }
 
+  const rtable = document.getElementById('ratings');
+  const rbody = rtable.querySelector('tbody');
+  (data.ratings || []).forEach((p, i) => {
+    const tr = el('tr');
+    tr.appendChild(el('td', 'muted', String(i + 1)));
+    const td = el('td');
+    td.appendChild(playerNode(p.handle, ''));
+    tr.appendChild(td);
+    tr.appendChild(el('td', 'num', String(p.rating)));
+    tr.appendChild(el('td', 'num', String(p.games)));
+    tr.appendChild(el('td', 'num muted', `${p.wins}-${p.draws}-${p.losses}`));
+    rbody.appendChild(tr);
+  });
+  rtable.hidden = !(data.ratings || []).length;
+
   if (!data.games.length) {
     summary.textContent = '';
     empty.hidden = false;

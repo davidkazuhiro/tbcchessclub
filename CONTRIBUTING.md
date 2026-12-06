@@ -110,3 +110,14 @@ locally afterwards:
 cd _site && python3 -m http.server 8000
 # then open http://localhost:8000
 ```
+
+## How ratings are calculated
+
+The site replays every game in date order and keeps a club Elo rating for each handle.
+Everyone starts on 1500. K-factors follow FIDE: 40 for a player's first 30 games, 20
+afterwards, and 10 once the player has reached 2400. Rating differences are capped at
+400 points. FIDE's under-18 rule is not applied, since the PGNs carry no age.
+
+Games on the same date are applied in file-name order, so putting the date first in the
+file name (`YYYY-MM-DD_...`) keeps results predictable. Use a full `Date` rather than
+`2026.12.??` where you can.
