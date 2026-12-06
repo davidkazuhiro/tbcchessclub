@@ -22,6 +22,22 @@ pgn/*.pgn  ──►  scripts/build.mjs  ──►  _site/data/games.json  ─�
 - The page itself is plain HTML, CSS and JavaScript with relative URLs, so it
   works under the `/tbcchessclub/` path.
 
+## chess.com history
+
+The page loads games from chess.com's public API in the visitor's browser
+(`assets/chesscom.js`). For every member in `players.json` it reads the monthly game
+archives, keeps only games where **both** players are club members, and merges them with the
+OTB games. Filter chips let you show or hide OTB and each chess.com game type (Bullet,
+Blitz, Rapid, Daily, and variants such as Chess960).
+
+- `config.json` → `chesscomSince` (`"2026-01"`) is the first month to load. Each month is one
+  request per member, so going further back makes the first visit slower. Use `null` to load
+  everything.
+- Finished months are cached in the visitor's browser; only the current month is requested
+  again on each visit.
+- Club ratings count the OTB games from the PGN files only, not chess.com games.
+- Test the loader with `node test/chesscom.test.mjs`.
+
 ## One-time setup
 
 1. Create the repository `tbcchessclub` and push this folder to `main`.

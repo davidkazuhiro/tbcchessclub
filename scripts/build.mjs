@@ -205,6 +205,16 @@ async function main() {
     };
   }
 
+  let config = {};
+  try {
+    config = JSON.parse(await readFile(path.join(ROOT, 'config.json'), 'utf8'));
+  } catch (e) {
+    fail('config.json', `cannot be read as JSON (${e.message})`);
+  }
+  if (config.chesscomSince != null && !/^\d{4}-(0[1-9]|1[0-2])$/.test(config.chesscomSince)) {
+    fail('config.json', '"chesscomSince" must look like 2026-01, or be null for all history');
+  }
+
   const games = [];
   const seenLinks = new Map();
 
@@ -226,6 +236,7 @@ async function main() {
       if (t.White && t.Black && t.White.toLowerCase() === t.Black.toLowerCase()) {
         fail(label, 'White and Black are the same account');
       }
+      if (t.Link && !/^https?:\/\//i.test(t.Link)) fail(label, '[Link] must start with http:// or https://');
       if (t.Link) {
         if (seenLinks.has(t.Link)) fail(label, `duplicate of ${seenLinks.get(t.Link)} (same [Link])`);
         else seenLinks.set(t.Link, label);
@@ -271,7 +282,7 @@ async function main() {
   await cp(path.join(ROOT, 'assets'), path.join(OUT, 'assets'), { recursive: true });
   await writeFile(
     path.join(OUT, 'data', 'games.json'),
-    JSON.stringify({ generated: new Date().toISOString(), players: playerMap, ratings, games }, (k, v) => (k === '_src' ? undefined : v), 2),
+    JSON.stringify({ generated: new Date().toISOString(), players: playerMap, ratings, config: { chesscomSince: config.chesscomSince ?? null }, games }, (k, v) => (k === '_src' ? undefined : v), 2),
   );
   console.log(`Built ${games.length} game(s) from ${files.length} file(s) into _site/`);
 }

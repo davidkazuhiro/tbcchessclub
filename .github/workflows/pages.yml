@@ -23,6 +23,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Test chess.com loader
+        run: node test/chesscom.test.mjs
       # Fails the run (and so the pull request) if any PGN is invalid.
       - name: Validate PGNs and build site
         run: node scripts/build.mjs

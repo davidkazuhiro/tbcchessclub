@@ -24,10 +24,12 @@
     </div>
     <p class="muted note">
       Only full members are ranked; extended members show a rating once they have played. Elo from 1500, with FIDE K-factors: 40 for a player's first 30 games, 20 after that,
-      10 once 2400 has been reached.
+      10 once 2400 has been reached. Ratings count the OTB games from the PGN files only.
     </p>
 
     <h2>Matches</h2>
+    <div id="filters" class="chips" role="group" aria-label="Filter by game type" hidden></div>
+    <p id="status" class="muted note" role="status" hidden></p>
     <div class="table-wrap">
       <table id="matches" hidden>
         <thead>
@@ -37,22 +39,25 @@
             <th>Loser</th>
             <th>Result</th>
             <th>Colours</th>
+            <th>Type</th>
             <th></th>
           </tr>
         </thead>
         <tbody></tbody>
       </table>
     </div>
+    <p><button id="more" class="chip" type="button" hidden></button></p>
     <p id="empty" class="muted" hidden>
       No matches yet. Add a PGN file to the <code>pgn/</code> folder; see CONTRIBUTING.md.
     </p>
   </main>
 
   <footer class="muted">
-    Games are read from PGN files in the repository.
+    OTB games come from PGN files in the repository; online games are loaded from chess.com between club members.
     <a href="https://github.com/davidkazuhiro/tbcchessclub">Add yours</a>.
   </footer>
 
+  <script src="assets/chesscom.js"></script>
   <script src="assets/app.js"></script>
 </body>
 </html>
