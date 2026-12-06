@@ -166,9 +166,13 @@ async function main() {
   const playerMap = {};
   for (const [handle, info] of Object.entries(players)) {
     if (handle.startsWith('_')) continue;
+    // Accounts on other platforms live under "accounts". The old flat "chesscom" key still works.
+    const accounts = info.accounts || {};
+    const chesscom = accounts.chesscom !== undefined ? accounts.chesscom : info.chesscom;
     playerMap[handle.toLowerCase()] = {
-      name: info.name || handle,
-      chesscom: info.chesscom === null ? null : (info.chesscom || handle),
+      name: info.name || chesscom || handle,
+      chesscom: chesscom === null ? null : (chesscom || handle),
+      accounts,
     };
   }
 

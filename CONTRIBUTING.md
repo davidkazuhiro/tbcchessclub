@@ -63,27 +63,28 @@ missing or malformed. The error names the file and the problem.
 A file can hold several games. Put a blank line between them and start each with
 its own tag block.
 
-## Games played over the board, or by someone without chess.com
+## Club members (players.json)
 
-Give each player a handle in `White` / `Black`, then add them to
-[`players.json`](players.json) so the site can show a display name and link (or not
-link) to chess.com:
+Every club member is listed in [`players.json`](players.json) with the accounts they play
+on. The key is the handle used in the PGN, in lower-case, and chess.com is the only
+platform recorded so far:
 
 ```json
 {
-  "alice_chess": { "name": "Alice Tanaka" },
-  "bob_the_knight": { "name": "Bob", "chesscom": "bobby_knight_99" },
-  "visiting_player": { "name": "A. Guest", "chesscom": null }
+  "davidkazuhiro": {
+    "accounts": { "chesscom": "davidkazuhiro" }
+  }
 }
 ```
 
-- The key is the handle used in the PGN, lower-case.
-- `name` is what the site displays. If omitted, the handle is shown.
-- `chesscom` is the chess.com username to link to. If omitted, it defaults to the
-  handle. Use `null` for a player with no chess.com account (no link is shown).
-
-Use this file as well if you want display names for players who do have an
-account; the PGN itself should still carry the chess.com username.
+- `accounts.chesscom` is the chess.com username. The site shows it as the player's name and
+  links it to their chess.com profile. Use the capitalisation chess.com shows.
+- We do not store real names. Another platform or attribute can be added next to
+  `accounts` later, for example `"lichess": "..."` inside `accounts`.
+- For a player with no chess.com account, set `"accounts": { "chesscom": null }`; the handle is shown
+  without a link.
+- A player missing from the file still works: the handle from the PGN is shown and linked
+  to chess.com. Add them so the profile link and capitalisation are right.
 
 ## Rules of thumb
 
