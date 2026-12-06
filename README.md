@@ -55,7 +55,7 @@ opened. If the volume of games grows, an archive like the chess.com one can be a
 
 ## Rankings
 
-The Club Ranking follows the selected game type: club Elo for OTB (calculated, `assets/rating.js`),
+The page has OTB, Chess.com and Lichess tabs with a sub-tab for each category. The Club Ranking follows the open category: club Elo for OTB (calculated, `assets/rating.js`),
 and the platform's own ratings for the chess.com and Lichess types (read from the public APIs, not calculated).
 
 Tests: `node test/chesscom.test.mjs`, `node test/sync.test.mjs` and `node test/rating.test.mjs` and `node test/lichess.test.mjs`.

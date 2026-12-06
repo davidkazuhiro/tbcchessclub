@@ -2,7 +2,8 @@
   const $ = (id) => document.getElementById(id);
   const summary = $('summary');
   const status = $('status');
-  const filters = $('filters');
+  const tabsEl = $('tabs');
+  const subtabsEl = $('subtabs');
   const rtable = $('ratings');
   const rbody = rtable.querySelector('tbody');
   const table = $('matches');
@@ -82,11 +83,15 @@
   }
 
   // ---- State ----
-  // Game types are chosen one at a time. A selection is 'otb', 'chesscom:<type>' or 'lichess:<type>'.
+  // Three source tabs (OTB, Chess.com, Lichess); each has sub-tabs for its categories.
+  // One category is open at a time. A selection looks like 'otb:noclock', 'chesscom:rapid', 'lichess:blitz'.
   const otbGames = [...data.games].sort((a, b) => a.date.localeCompare(b.date) || a.file.localeCompare(b.file));
   let online = []; // chess.com games between members
   let lichessGames = []; // Lichess games between members
-  let selected = 'otb';
+  let source = 'otb';
+  const subs = { otb: 'noclock', chesscom: null, lichess: null }; // open sub-tab per source
+  let selected = 'otb:noclock';
+  let refocus = null; // keeps keyboard focus on a tab list after it is rebuilt
   let shown = PAGE;
   let chesscomState = 'idle'; // idle | loading | done
   let lichessState = 'idle';
@@ -95,20 +100,26 @@
   let profiles = null; // current Lichess ratings, loaded when a Lichess type is first opened
   let profilesState = 'idle';
 
-  const parse = (key) => (key === 'otb' ? { source: 'otb', type: 'otb' } : { source: key.split(':')[0], type: key.slice(key.indexOf(':') + 1) });
-  const platformOf = (source) => (source === 'lichess' ? 'lichess' : 'chesscom');
+  const parse = (key) => {
+    const i = key.indexOf(':');
+    return { source: key.slice(0, i), type: key.slice(i + 1) };
+  };
+  const platformOf = (src) => (src === 'lichess' ? 'lichess' : 'chesscom');
 
+  const SRC_LABEL = { otb: 'OTB', chesscom: 'Chess.com', lichess: 'Lichess' };
   const CC_ORDER = ['bullet', 'blitz', 'rapid', 'daily'];
+  const OTB_ORDER = ['noclock', 'clock'];
   const ccLabel = (t) => (t === 'chess960' ? 'Chess960' : t.charAt(0).toUpperCase() + t.slice(1));
   const labelOf = (key) => {
-    const { source, type } = parse(key);
-    if (source === 'otb') return 'OTB';
-    return source === 'lichess' ? window.TBCLichess.perfLabel(type) : ccLabel(type);
+    const { source: src, type } = parse(key);
+    if (!type) return '';
+    if (src === 'otb') return type === 'clock' ? 'With Clock' : 'No Clock';
+    return src === 'lichess' ? window.TBCLichess.perfLabel(type) : ccLabel(type);
   };
-  const longLabel = (key) => {
-    const { source } = parse(key);
-    return source === 'otb' ? 'OTB' : (source === 'lichess' ? 'Lichess ' : 'chess.com ') + labelOf(key);
-  };
+  const longLabel = (key) => `${SRC_LABEL[parse(key).source]} ${labelOf(key)}`.trim();
+
+  // OTB games are split by whether a clock was used: TimeControl "-" (or none) means no clock.
+  const clockType = (g) => (g.timeControl && g.timeControl !== '-' && g.timeControl !== '?' ? 'clock' : 'noclock');
 
   const lichessMembers = Object.values(players)
     .filter((p) => p.accounts && p.accounts.lichess && (p.membership === 'full' || p.membership === 'extended'))
@@ -120,8 +131,9 @@
   // ---- Matches ----
   function matchEntries(key) {
     const { source, type } = parse(key);
+    if (!type) return [];
     if (source === 'otb') {
-      return data.games.map((g) => ({
+      return data.games.filter((g) => clockType(g) === type).map((g) => ({
         date: g.date.replace(/-\?\?/g, ''),
         sort: 0,
         white: g.white,
@@ -196,9 +208,10 @@
   // OTB: club Elo calculated from the PGN games. chess.com and Lichess: the platform's own ratings.
   function ranking() {
     const { source, type } = parse(selected);
+    if (!type) return [];
     if (source === 'otb') {
       return window.TBCRating.computeRatings(
-        otbGames.map((g) => ({ white: g.white, black: g.black, result: g.result })),
+        otbGames.filter((g) => clockType(g) === type).map((g) => ({ white: g.white, black: g.black, result: g.result })),
         players,
         { listAllFull: true },
       );
@@ -213,7 +226,7 @@
     const { source } = parse(selected);
     const platform = platformOf(source);
     $('ranking-title').textContent = 'Club Ranking: ' + longLabel(selected);
-    $('rating-head').textContent = source === 'otb' ? 'Elo' : (source === 'lichess' ? 'Lichess' : 'chess.com') + ' rating';
+    $('rating-head').textContent = source === 'otb' ? 'Elo' : (source === 'lichess' ? 'Lichess' : 'Chess.com') + ' rating';
     const list = ranking();
     rbody.replaceChildren();
     let lastGame = false;
@@ -242,12 +255,12 @@
     let note;
     if (source === 'otb') {
       note =
-        'Club Elo calculated from the OTB games in the PGN files: everyone starts on 1500, with FIDE K-factors ' +
+        'Club Elo calculated from the OTB games in the PGN files (each clock setting is rated on its own): everyone starts on 1500, with FIDE K-factors ' +
         '(40 for a player\'s first 30 games, 20 after that, 10 once 2400 has been reached). ' +
         'Full members who have not played yet are listed on 1500 without a rank. Only full members are ranked; ' +
         'extended members show a rating once they have played.';
     } else {
-      const name = source === 'lichess' ? 'Lichess' : 'chess.com';
+      const name = source === 'lichess' ? 'Lichess' : 'Chess.com';
       note =
         `These are the players' own ${name} ratings for this game type, not calculated by the club. ` +
         'Played and W-D-L count games between club members only. Only full members are ranked.' +
@@ -260,63 +273,100 @@
     $('ranking-note').textContent = note;
   }
 
-  // ---- Filters: one game type at a time, in groups ----
-  function renderFilters() {
-    const ccCounts = {};
-    for (const g of online) ccCounts[g.type] = (ccCounts[g.type] || 0) + 1;
-    const liCounts = {};
-    for (const g of lichessGames) liCounts[g.type] = (liCounts[g.type] || 0) + 1;
-
-    const ccTypes = Object.keys(ccCounts).sort((a, b) => {
-      const ia = CC_ORDER.indexOf(a);
-      const ib = CC_ORDER.indexOf(b);
+  // ---- Tabs: source on top, categories below ----
+  function typeCounts(src) {
+    const c = {};
+    if (src === 'otb') {
+      c.noclock = 0;
+      for (const g of data.games) c[clockType(g)] = (c[clockType(g)] || 0) + 1;
+    } else if (src === 'chesscom') {
+      for (const g of online) c[g.type] = (c[g.type] || 0) + 1;
+    } else {
+      for (const t of window.TBCLichess.STANDARD) c[t] = 0; // always offered, even with no club games
+      for (const g of lichessGames) c[g.type] = (c[g.type] || 0) + 1;
+    }
+    return c;
+  }
+  function sortedTypes(src, counts) {
+    const order = src === 'otb' ? OTB_ORDER : src === 'chesscom' ? CC_ORDER : window.TBCLichess.ORDER;
+    return Object.keys(counts).sort((a, b) => {
+      const ia = order.indexOf(a);
+      const ib = order.indexOf(b);
       return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b);
     });
-    let liTypes = [];
-    if (lichessMembers.length && window.TBCLichess) {
-      const { STANDARD, ORDER } = window.TBCLichess;
-      liTypes = [...new Set([...STANDARD, ...Object.keys(liCounts)])].sort((a, b) => {
-        const ia = ORDER.indexOf(a);
-        const ib = ORDER.indexOf(b);
-        return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b);
-      });
-    }
+  }
+  const sources = () => ['otb', 'chesscom', ...(lichessMembers.length && window.TBCLichess ? ['lichess'] : [])];
 
-    const groups = [
-      { label: '', items: [['otb', data.games.length]] },
-      { label: 'chess.com', items: ccTypes.map((t) => ['chesscom:' + t, ccCounts[t]]) },
-      { label: 'Lichess', items: liTypes.map((t) => ['lichess:' + t, liCounts[t] || 0]) },
-    ].filter((g) => g.items.length);
+  // Arrow keys move between tabs, as in a normal tab list.
+  function arrowKeys(box, which) {
+    box.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      const list = [...box.querySelectorAll('[role="tab"]')];
+      const i = list.indexOf(document.activeElement);
+      if (i < 0) return;
+      e.preventDefault();
+      refocus = which;
+      list[(i + (e.key === 'ArrowRight' ? 1 : list.length - 1)) % list.length].click();
+    });
+  }
+  arrowKeys(tabsEl, 'tabs');
+  arrowKeys(subtabsEl, 'subtabs');
 
-    filters.replaceChildren();
-    for (const g of groups) {
-      const box = el('div', 'chip-group');
-      box.setAttribute('role', 'group');
-      if (g.label) {
-        box.setAttribute('aria-label', g.label);
-        box.appendChild(el('span', 'chip-label', g.label));
-      }
-      for (const [key, count] of g.items) {
-        const btn = el('button', 'chip', `${labelOf(key)} ${count}`);
-        btn.type = 'button';
-        btn.setAttribute('role', 'radio');
-        btn.setAttribute('aria-checked', String(key === selected));
-        btn.addEventListener('click', () => {
-          if (selected === key) return;
-          selected = key;
-          shown = PAGE;
-          render();
-          ensureRatings();
-        });
-        box.appendChild(btn);
-      }
-      filters.appendChild(box);
+  function tabButton(cls, text, isSelected, onClick) {
+    const btn = el('button', cls, text);
+    btn.type = 'button';
+    btn.setAttribute('role', 'tab');
+    btn.setAttribute('aria-selected', String(isSelected));
+    btn.tabIndex = isSelected ? 0 : -1;
+    btn.addEventListener('click', onClick);
+    return btn;
+  }
+
+  function renderTabs() {
+    tabsEl.replaceChildren();
+    for (const src of sources()) {
+      const total = Object.values(typeCounts(src)).reduce((a, b) => a + b, 0);
+      tabsEl.appendChild(tabButton('tab', `${SRC_LABEL[src]} ${total}`, src === source, () => {
+        if (src === source) return;
+        source = src;
+        shown = PAGE;
+        render();
+        ensureRatings();
+      }));
     }
-    filters.hidden = false;
+    tabsEl.hidden = false;
+
+    const counts = typeCounts(source);
+    subtabsEl.setAttribute('aria-label', `${SRC_LABEL[source]} categories`);
+    subtabsEl.replaceChildren();
+    for (const t of sortedTypes(source, counts)) {
+      const key = `${source}:${t}`;
+      subtabsEl.appendChild(tabButton('chip', `${labelOf(key)} ${counts[t]}`, key === selected, () => {
+        if (subs[source] === t) return;
+        subs[source] = t;
+        shown = PAGE;
+        render();
+        ensureRatings();
+      }));
+    }
+    subtabsEl.hidden = !subtabsEl.children.length;
+
+    if (refocus) {
+      const box = refocus === 'tabs' ? tabsEl : subtabsEl;
+      const on = box.querySelector('[aria-selected="true"]');
+      if (on) on.focus();
+      refocus = null;
+    }
   }
 
   function render() {
-    renderFilters();
+    // Open the first category of a tab once there is one (chess.com categories arrive after load).
+    if (!subs[source]) {
+      const first = sortedTypes(source, typeCounts(source))[0];
+      if (first) subs[source] = first;
+    }
+    selected = `${source}:${subs[source] || ''}`;
+    renderTabs();
     renderRanking();
     renderMatches();
   }
@@ -404,7 +454,7 @@
   render();
 
   const describeChesscom = (count) =>
-    `chess.com: ${count} game${count === 1 ? '' : 's'} between members` +
+    `Chess.com: ${count} game${count === 1 ? '' : 's'} between members` +
     (through ? ` (archived through ${through}, live since ${liveSince}).` : liveSince ? ` since ${liveSince}.` : '.');
 
   async function loadChesscom() {

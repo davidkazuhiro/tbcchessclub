@@ -121,9 +121,16 @@ cd _site && python3 -m http.server 8000
 
 ## How the Club Ranking works
 
-The page has one game-type selector at the top (OTB; chess.com Bullet, Blitz, Rapid, Daily and variants
-such as Chess960; Lichess Bullet, Blitz, Rapid, Classical, Correspondence and variants). Only one can be selected at a time, and the Club Ranking and the match list
-both follow it. Full members get a rank number; extended members are listed without one.
+The page has three tabs at the top (OTB, Chess.com, Lichess). Each tab has sub-tabs for its
+categories, and only one category is open at a time. The Club Ranking and the match list both
+follow the open category. Full members get a rank number; extended members are listed without one.
+
+- **OTB sub-tabs:** games are split by the `TimeControl` tag. `-` (or no tag) is **No Clock**;
+  any real time control, such as `600` or `180+2`, goes under **With Clock**, which only appears
+  once such a game exists. Each is rated on its own.
+- **Chess.com sub-tabs:** Bullet, Blitz, Rapid, Daily and variants such as Chess960.
+- **Lichess sub-tabs:** Bullet, Blitz, Rapid, Classical, Correspondence, plus UltraBullet and
+  variants once a club game exists in them.
 
 - **OTB:** a club Elo, calculated from the PGN files in `pgn/`. The site replays every game in
   date order. Everyone starts on 1500. K-factors follow FIDE: 40 for a player's first 30 games,
