@@ -1,11 +1,62 @@
 {
-  "avidgamer26": {
-    "accounts": { "chesscom": "avidgamer26" }
+  "simplypawn": {
+    "membership": "full",
+    "accounts": {
+      "chesscom": "simplypawn"
+    }
   },
-  "davidkazuhiro": {
-    "accounts": { "chesscom": "davidkazuhiro" }
+  "groovepoint": {
+    "membership": "full",
+    "accounts": {
+      "chesscom": "Groovepoint"
+    }
+  },
+  "mynameisedsel": {
+    "membership": "full",
+    "accounts": {
+      "chesscom": "mynameisedsel"
+    }
   },
   "daaayyyyddddd": {
-    "accounts": { "chesscom": "Daaayyyyddddd" }
+    "membership": "full",
+    "accounts": {
+      "chesscom": "Daaayyyyddddd"
+    }
+  },
+  "chesscruzader": {
+    "membership": "full",
+    "accounts": {
+      "chesscom": "ChessCruzader"
+    }
+  },
+  "davidkazuhiro": {
+    "membership": "full",
+    "accounts": {
+      "chesscom": "davidkazuhiro"
+    }
+  },
+  "avidgamer26": {
+    "membership": "full",
+    "accounts": {
+      "chesscom": "avidgamer26"
+    }
+  },
+  "good_813": {
+    "membership": "full",
+    "accounts": {
+      "chesscom": "good_813"
+    }
+  },
+  "jonnysh": {
+    "membership": "extended",
+    "accounts": {
+      "chesscom": "JonnySH"
+    }
+  },
+  "manohar008": {
+    "membership": "extended",
+    "accounts": {
+      "chesscom": "manohar008"
+    }
   }
 }

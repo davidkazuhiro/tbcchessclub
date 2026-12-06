@@ -47,7 +47,7 @@
   const rbody = rtable.querySelector('tbody');
   (data.ratings || []).forEach((p, i) => {
     const tr = el('tr');
-    tr.appendChild(el('td', 'muted', String(i + 1)));
+    tr.appendChild(el('td', 'muted', p.games > 0 ? String(i + 1) : '–'));
     const td = el('td');
     td.appendChild(playerNode(p.handle, ''));
     tr.appendChild(td);

@@ -72,11 +72,16 @@ platform recorded so far:
 ```json
 {
   "davidkazuhiro": {
+    "membership": "full",
     "accounts": { "chesscom": "davidkazuhiro" }
   }
 }
 ```
 
+- `membership` is `"full"` or `"extended"`. Full members are ranked on the site. Extended
+  members, who no longer attend TBC, are not ranked, but their games still appear in the
+  match list and count for their opponents' ratings. A player with no `membership` is
+  treated like an extended member.
 - `accounts.chesscom` is the chess.com username. The site shows it as the player's name and
   links it to their chess.com profile. Use the capitalisation chess.com shows.
 - We do not store real names. Another platform or attribute can be added next to

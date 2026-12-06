@@ -12,6 +12,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PGN_DIR = path.join(ROOT, 'pgn');
 const OUT = path.join(ROOT, '_site');
 
+const MEMBERSHIPS = new Set(['full', 'extended']);
 const RESULTS = new Set(['1-0', '0-1', '1/2-1/2']);
 const DATE_RE = /^\d{4}\.(\d{2}|\?\?)\.(\d{2}|\?\?)$/;
 const REQUIRED = ['Date', 'White', 'Black', 'Result'];
@@ -60,13 +61,17 @@ const num = (v) => (v && /^\d+$/.test(v) ? Number(v) : null);
 //  FIDE's under-18 rule is not applied because the PGNs carry no age.
 const START_RATING = 1500;
 
-function computeRatings(games) {
+function computeRatings(games, playerMap) {
   const table = {};
   const get = (h) =>
     (table[h.toLowerCase()] ??= {
       handle: h, rating: START_RATING, peak: START_RATING,
       games: 0, wins: 0, draws: 0, losses: 0,
     });
+  // Every full member is ranked, even before their first game.
+  for (const [key, info] of Object.entries(playerMap)) {
+    if (info.membership === 'full') get(info.chesscom || key);
+  }
   const kFor = (p) => (p.peak >= 2400 ? 10 : p.games < 30 ? 40 : 20);
   const clamp = (x) => Math.max(-400, Math.min(400, x));
 
@@ -90,9 +95,18 @@ function computeRatings(games) {
     g.whiteDelta = Math.round(dw * 10) / 10;
     g.blackDelta = Math.round(db * 10) / 10;
   }
-  return Object.values(table)
+  // Extended members still count as opponents above, but are not ranked.
+  return Object.entries(table)
+    .filter(([key]) => playerMap[key]?.membership === 'full')
+    .map(([, p]) => p)
     .map((p) => ({ ...p, rating: Math.round(p.rating), peak: Math.round(p.peak) }))
-    .sort((a, b) => b.rating - a.rating || b.games - a.games || a.handle.localeCompare(b.handle));
+    .sort(
+      (a, b) =>
+        (b.games > 0) - (a.games > 0) ||
+        b.rating - a.rating ||
+        b.games - a.games ||
+        a.handle.localeCompare(b.handle),
+    );
 }
 
 // Writes [WhiteClubElo] / [BlackClubElo] (rating before the game) into each PGN, and
@@ -169,8 +183,12 @@ async function main() {
     // Accounts on other platforms live under "accounts". The old flat "chesscom" key still works.
     const accounts = info.accounts || {};
     const chesscom = accounts.chesscom !== undefined ? accounts.chesscom : info.chesscom;
+    if (info.membership !== undefined && !MEMBERSHIPS.has(info.membership)) {
+      fail('players.json', `${handle}: membership must be "full" or "extended"`);
+    }
     playerMap[handle.toLowerCase()] = {
       name: info.name || chesscom || handle,
+      membership: info.membership || null,
       chesscom: chesscom === null ? null : (chesscom || handle),
       accounts,
     };
@@ -231,7 +249,7 @@ async function main() {
     process.exit(1);
   }
 
-  const ratings = computeRatings(games);
+  const ratings = computeRatings(games, playerMap);
   if (process.argv.includes('--stamp')) await stampPgns(games);
   games.sort((a, b) => b.date.localeCompare(a.date) || a.file.localeCompare(b.file));
 
