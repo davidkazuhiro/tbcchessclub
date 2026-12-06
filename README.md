@@ -45,9 +45,10 @@ hand: `node scripts/sync-chesscom.mjs`.
 Until the monthly sync runs, the live part covers the extra month, so nothing goes missing.
 `config.json` → `chesscomSince` is only used when there is no archive.
 
-Club ratings count the OTB games from the PGN files only, not chess.com games.
+The Club Ranking follows the selected game type: club Elo for OTB (calculated, `assets/rating.js`),
+and chess.com's own ratings for the chess.com types (read from the public API, not calculated).
 
-Tests: `node test/chesscom.test.mjs` and `node test/sync.test.mjs`.
+Tests: `node test/chesscom.test.mjs`, `node test/sync.test.mjs` and `node test/rating.test.mjs`.
 
 ## One-time setup
 

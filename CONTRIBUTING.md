@@ -118,12 +118,22 @@ cd _site && python3 -m http.server 8000
 # then open http://localhost:8000
 ```
 
-## How ratings are calculated
+## How the Club Ranking works
 
-The site replays every game in date order and keeps a club Elo rating for each handle.
-Everyone starts on 1500. K-factors follow FIDE: 40 for a player's first 30 games, 20
-afterwards, and 10 once the player has reached 2400. Rating differences are capped at
-400 points. FIDE's under-18 rule is not applied, since the PGNs carry no age.
+The page has one game-type selector at the top (OTB, Bullet, Blitz, Rapid, Daily, and variants
+such as Chess960). Only one can be selected at a time, and the Club Ranking and the match list
+both follow it. Full members get a rank number; extended members are listed without one.
+
+- **OTB:** a club Elo, calculated from the PGN files in `pgn/`. The site replays every game in
+  date order. Everyone starts on 1500. K-factors follow FIDE: 40 for a player's first 30 games,
+  20 afterwards, and 10 once the player has reached 2400. Rating differences are capped at 400
+  points. FIDE's under-18 rule is not applied, since the PGNs carry no age. Only players who
+  have played an OTB game are listed.
+- **chess.com types:** the players' own chess.com ratings, shown as they are. Nothing is
+  calculated by the club. The rating is the player's current chess.com rating for that game
+  type. Chess.com publishes none for variants such as Chess960, so there the rating from the
+  player's latest club game of that type is used and marked "last game". Played and W-D-L count
+  games between club members only.
 
 Games on the same date are applied in file-name order, so putting the date first in the
 file name (`YYYY-MM-DD_...`) keeps results predictable. Use a full `Date` rather than

@@ -13,23 +13,22 @@
   </header>
 
   <main>
-    <h2>Ratings</h2>
+    <div id="filters" class="chips" role="radiogroup" aria-label="Game type" hidden></div>
+    <p id="status" class="muted note" role="status" hidden></p>
+
+    <h2 id="ranking-title">Club Ranking</h2>
     <div class="table-wrap">
       <table id="ratings" hidden>
         <thead>
-          <tr><th>#</th><th>Player</th><th>Rating</th><th>Played</th><th>W-D-L</th></tr>
+          <tr><th>#</th><th>Player</th><th id="rating-head">Rating</th><th>Played</th><th>W-D-L</th></tr>
         </thead>
         <tbody></tbody>
       </table>
     </div>
-    <p class="muted note">
-      Only full members are ranked; extended members show a rating once they have played. Elo from 1500, with FIDE K-factors: 40 for a player's first 30 games, 20 after that,
-      10 once 2400 has been reached. Ratings count the OTB games from the PGN files only.
-    </p>
+    <p id="ranking-empty" class="muted" hidden>No ratings yet.</p>
+    <p id="ranking-note" class="muted note"></p>
 
     <h2>Matches</h2>
-    <div id="filters" class="chips" role="group" aria-label="Filter by game type" hidden></div>
-    <p id="status" class="muted note" role="status" hidden></p>
     <div class="table-wrap">
       <table id="matches" hidden>
         <thead>
@@ -39,7 +38,6 @@
             <th>Loser</th>
             <th>Result</th>
             <th>Colours</th>
-            <th>Type</th>
             <th></th>
           </tr>
         </thead>
@@ -48,7 +46,7 @@
     </div>
     <p><button id="more" class="chip" type="button" hidden></button></p>
     <p id="empty" class="muted" hidden>
-      No matches yet. Add a PGN file to the <code>pgn/</code> folder; see CONTRIBUTING.md.
+      No matches yet for this game type. OTB games go in the <code>pgn/</code> folder; see CONTRIBUTING.md.
     </p>
   </main>
 
@@ -57,6 +55,7 @@
     <a href="https://github.com/davidkazuhiro/tbcchessclub">Add yours</a>.
   </footer>
 
+  <script src="assets/rating.js"></script>
   <script src="assets/chesscom.js"></script>
   <script src="assets/app.js"></script>
 </body>

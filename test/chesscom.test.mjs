@@ -93,3 +93,47 @@ const guarded = await load({ members: ['alice', 'bob'], fetchJson: evil, now });
 assert.equal(guarded.failed, 2, 'off-host archive URLs are rejected');
 
 console.log('chesscom loader: all tests passed');
+
+// --- ranking by chess.com's own ratings
+const { rankByRating, loadStats } = createRequire(import.meta.url)('../assets/chesscom.js');
+const rg = (type, w, b, result, wr, br, t) => ({ type, white: w, black: b, result, whiteRating: wr, blackRating: br, endTime: t });
+const mem = [
+  { key: 'alice', handle: 'alice', membership: 'full' },
+  { key: 'bob', handle: 'Bob', membership: 'full' },
+  { key: 'carol', handle: 'carol', membership: 'extended' },
+  { key: 'dave', handle: 'dave', membership: 'full' },
+];
+const stats = new Map([
+  ['alice', { chess_rapid: { last: { rating: 900 } } }],
+  ['bob', { chess_rapid: { last: { rating: 1000 } } }],
+  ['carol', { chess_rapid: { last: { rating: 1100 } } }],
+]);
+const games = [
+  rg('rapid', 'alice', 'Bob', '1-0', 850, 1010, 1),
+  rg('rapid', 'Bob', 'alice', '1/2-1/2', 1005, 860, 2),
+  rg('chess960', 'alice', 'dave', '0-1', 700, 650, 3),
+  rg('chess960', 'dave', 'alice', '0-1', 655, 705, 4),
+];
+let rank = rankByRating('rapid', games, mem, stats);
+assert.deepEqual(rank.map((p) => [p.handle, p.rating, p.rank]), [['carol', 1100, null], ['Bob', 1000, 1], ['alice', 900, 2]],
+  'uses the current chess.com rating; extended member listed without a rank; dave has no rapid rating');
+assert.equal(rank.find((p) => p.handle === 'alice').source, 'profile');
+assert.deepEqual(
+  (({ games, wins, draws, losses }) => [games, wins, draws, losses])(rank.find((p) => p.handle === 'alice')),
+  [2, 1, 1, 0], 'club record counts games between members only');
+assert.equal(rank.find((p) => p.handle === 'carol').games, 0, 'rated but no club games is still listed');
+
+// no /stats entry for the type (variants): latest rating from a club game of that type
+rank = rankByRating('chess960', games, mem, stats);
+assert.deepEqual(rank.map((p) => [p.handle, p.rating, p.source]), [['alice', 705, 'game'], ['dave', 655, 'game']]);
+// /stats unavailable altogether: same fallback, never a calculated number
+rank = rankByRating('rapid', games, mem, new Map());
+assert.deepEqual(rank.map((p) => [p.handle, p.rating]), [['Bob', 1005], ['alice', 860]]);
+
+// loadStats leaves out failed players
+const st = await loadStats({
+  members: ['alice', 'bob'],
+  fetchJson: async (u) => { if (u.includes('/bob/')) throw new Error('x'); return { chess_rapid: { last: { rating: 1 } } }; },
+});
+assert.deepEqual([...st.keys()], ['alice']);
+console.log('chesscom ranking: all tests passed');
