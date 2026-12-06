@@ -194,10 +194,16 @@
     return res.text();
   }
 
+  // Open viewers survive a re-render of the table (online games keep arriving in the background).
+  const openViewers = new Map(); // entry key -> viewer <tr>
+  const entryKey = (e) => e.link || `${e.date}|${e.white}|${e.black}|${e.sort}`;
+
   function toggleViewer(tr, btn, e) {
-    const next = tr.nextElementSibling;
-    if (next && next.classList.contains('viewer-row')) {
-      next.remove();
+    const key = entryKey(e);
+    const open = openViewers.get(key);
+    if (open) {
+      open.remove();
+      openViewers.delete(key);
       btn.textContent = 'View';
       btn.setAttribute('aria-expanded', 'false');
       return;
@@ -211,6 +217,7 @@
     td.appendChild(box);
     vr.appendChild(td);
     tr.after(vr);
+    openViewers.set(key, vr);
     btn.textContent = 'Hide';
     btn.setAttribute('aria-expanded', 'true');
     Promise.all([loadViewer(), pgnFor(e)])
@@ -218,7 +225,8 @@
         if (!vr.isConnected) return;
         const board = el('div', 'lpv-host');
         box.replaceChildren(board);
-        LPV(board, { pgn, showPlayers: true, showClocks: true, lichess: false, orientation: 'white' });
+        const lpv = LPV(board, { pgn, showPlayers: true, showClocks: true, lichess: false, orientation: 'white' });
+        if (window.TBCAnalysisUI) window.TBCAnalysisUI.attach(box, lpv);
       })
       .catch(() => {
         if (vr.isConnected) msg.textContent = 'Could not load this game. Use the ↗ link to open it on its own site.';
@@ -247,6 +255,10 @@
       b.type = 'button';
       b.setAttribute('aria-expanded', 'false');
       b.addEventListener('click', () => toggleViewer(tr, b, e));
+      if (openViewers.has(entryKey(e))) {
+        b.textContent = 'Hide';
+        b.setAttribute('aria-expanded', 'true');
+      }
       linkTd.appendChild(b);
     }
     if (e.link) {
@@ -266,7 +278,16 @@
     const { source } = parse(selected);
     const platform = platformOf(source);
     const entries = matchEntries(selected).sort((a, b) => b.date.localeCompare(a.date) || b.sort - a.sort);
-    tbody.replaceChildren(...entries.slice(0, shown).map((e) => row(e, platform)));
+    const nodes = [];
+    const visible = new Set();
+    for (const e of entries.slice(0, shown)) {
+      const key = entryKey(e);
+      visible.add(key);
+      nodes.push(row(e, platform));
+      if (openViewers.has(key)) nodes.push(openViewers.get(key));
+    }
+    for (const key of [...openViewers.keys()]) if (!visible.has(key)) openViewers.delete(key);
+    tbody.replaceChildren(...nodes);
     moreBtn.hidden = entries.length <= shown;
     moreBtn.textContent = `Show more (${entries.length - shown} left)`;
     table.hidden = entries.length === 0;
@@ -438,7 +459,9 @@
       const first = sortedTypes(source, typeCounts(source))[0];
       if (first) subs[source] = first;
     }
-    selected = `${source}:${subs[source] || ''}`;
+    const next = `${source}:${subs[source] || ''}`;
+    if (next !== selected) openViewers.clear();
+    selected = next;
     renderTabs();
     renderRanking();
     renderMatches();

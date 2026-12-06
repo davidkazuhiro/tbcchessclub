@@ -146,3 +146,36 @@ td.num { font-variant-numeric: tabular-nums; }
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 2' shape-rendering='crispEdges'%3E%3Crect width='2' height='2' fill='%23e8ecf4'/%3E%3Crect x='1' width='1' height='1' fill='%236f8fc9'/%3E%3Crect y='1' width='1' height='1' fill='%236f8fc9'/%3E%3C/svg%3E");
   background-size: 25% 25%;
 }
+
+/* Analysis panel */
+.analysis { margin-top: .75rem; --blunder: #c0392b; --mistake: #c76a12; }
+@media (prefers-color-scheme: dark) { .analysis { --blunder: #ff7b72; --mistake: #f0a04b; } }
+.analyse-btn {
+  font: inherit; font-size: .9rem; cursor: pointer; padding: .35rem 1rem; border-radius: 999px;
+  border: 1px solid var(--link); background: transparent; color: var(--link);
+}
+.analysis-status { margin: .5rem 0 0; font-size: .8rem; }
+.eval-bar { position: relative; height: 22px; margin-top: .75rem; background: #1c1c1c; border-radius: 4px; overflow: hidden; }
+.eval-white { height: 100%; width: 50%; background: #f9f9f9; transition: width .15s; }
+.eval-text { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); font-size: .75rem; font-weight: 600; mix-blend-mode: difference; color: #fff; }
+.best-line { margin: .35rem 0 0; font-size: .8rem; }
+.eval-graph { display: block; width: 100%; height: 70px; margin-top: .75rem; cursor: pointer; border-radius: 4px; }
+.g-bg { fill: #1c1c1c; }
+.g-area { fill: #f9f9f9; }
+.g-mid { stroke: #6f8fc9; stroke-width: 1; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+.g-line { fill: none; stroke: #6f8fc9; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.g-cursor { stroke: #f1c232; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.g-dot { stroke: #fff; stroke-width: .6; }
+.g-blunder { fill: var(--blunder); }
+.g-mistake { fill: var(--mistake); }
+.analysis-table { margin-top: .75rem; font-size: .85rem; }
+.analysis-table th, .analysis-table td { padding: .3rem .5rem; }
+.analysis-table th { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.mistakes { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .75rem; }
+.mistake-btn {
+  font: inherit; font-size: .8rem; cursor: pointer; padding: .2rem .6rem; border-radius: 999px;
+  border: 1px solid var(--line); background: transparent; color: var(--fg);
+}
+.m-label { font-weight: 600; }
+.m-blunder { color: var(--blunder); }
+.m-mistake { color: var(--mistake); }

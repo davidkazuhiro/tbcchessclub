@@ -62,6 +62,20 @@ navigation and a menu entry for analysis on Lichess. It uses
 games carry their PGN in the built data; current-month chess.com games use the PGN from the chess.com API;
 Lichess games are fetched from Lichess when opened. The ↗ link opens the game on its own site.
 
+## Stockfish analysis
+
+Inside an open game, **Analyse game** runs Stockfish 19 (lite, single-threaded WebAssembly, GPL-3.0) in a
+Web Worker in the visitor's browser. The engine files are copied unmodified into
+`assets/vendor/stockfish/` and load only when the button is pressed (about 1.9 MB, then cached by the
+browser). Every position is searched to depth 13, capped at one second, which takes roughly 10 to 30 seconds
+for a typical game. The result is an evaluation bar and the best move (drawn as an arrow) for the position
+on the board, an evaluation graph (tap to jump), accuracy per player and the list of mistakes and blunders.
+Mistakes use Lichess's thresholds, measured in win chance: 10 points is an inaccuracy, 20 a mistake, 30 a
+blunder. Accuracy is the plain mean of the move accuracies, so it will not match Lichess's own figure
+exactly. The pure calculations are in `assets/analysis.js` and are tested in `test/analysis.test.mjs`, which
+also runs the engine itself. The multi-threaded engines are not used because GitHub Pages cannot send the
+headers they need.
+
 ## Rankings
 
 The page has OTB, Chess.com and Lichess tabs with a sub-tab for each category. The Club Ranking follows the open category: club Elo for OTB (calculated, `assets/rating.js`),
