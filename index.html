@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TBC Chess Club</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header>
+    <h1>TBC Chess Club</h1>
+    <p id="summary" class="muted">Loading matches…</p>
+  </header>
+
+  <main>
+    <div class="table-wrap">
+      <table id="matches" hidden>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Winner</th>
+            <th>Loser</th>
+            <th>Result</th>
+            <th>Colours</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p id="empty" class="muted" hidden>
+      No matches yet. Add a PGN file to the <code>pgn/</code> folder; see CONTRIBUTING.md.
+    </p>
+  </main>
+
+  <footer class="muted">
+    Games are read from PGN files in the repository.
+    <a href="https://github.com/davidkazuhiro/tbcchessclub">Add yours</a>.
+  </footer>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+# Contributing games
+
+Every game lives in a PGN file under [`pgn/`](pgn/). When you add one, the site
+rebuilds and the match appears in the list with the winner and loser shown.
+
+The site matches players to chess.com through the **`White` and `Black` tags**.
+Those two tags must hold each player's **chess.com username**. Everything else
+follows from that.
+
+## Quick path (games played on chess.com)
+
+1. Open the finished game on chess.com.
+2. Click **Share** (the share icon under the board), then the **PGN** tab.
+3. Click **Copy** or **Download**.
+4. Save it as `pgn/YYYY/YYYY-MM-DD_white_vs_black.pgn`
+   (for example `pgn/2026/2026-12-06_alice_vs_bob.pgn`).
+5. Open a pull request, or commit directly if you have write access.
+
+chess.com's export already contains the right tags, so for most games you only
+need to check the table below and add an `Event` tag if you want the game grouped
+under a club event.
+
+## Required tags
+
+| Tag | Format | Notes |
+| --- | --- | --- |
+| `Date` | `YYYY.MM.DD` | Use `??` for an unknown month or day, e.g. `2026.12.??` |
+| `White` | chess.com username | Exactly as on chess.com; case does not matter |
+| `Black` | chess.com username | Exactly as on chess.com; case does not matter |
+| `Result` | `1-0`, `0-1` or `1/2-1/2` | White won, Black won, draw. `*` (unfinished) is rejected |
+
+The build fails, and the pull request shows a red cross, if any of these is
+missing or malformed. The error names the file and the problem.
+
+## Recommended tags
+
+| Tag | Example | Why |
+| --- | --- | --- |
+| `Link` | `https://www.chess.com/game/live/123456789` | Adds a "View" link on the site. Also used to catch duplicate submissions |
+| `Event` | `TBC Chess Club - Winter Ladder` | Groups games by event |
+| `Site` | `Chess.com` | |
+| `WhiteElo`, `BlackElo` | `1500` | Rating at the time |
+| `TimeControl` | `600` or `180+2` | |
+| `Termination` | `alice won by checkmate` | |
+
+## Example
+
+```pgn
+[Event "TBC Chess Club - Winter Ladder"]
+[Site "Chess.com"]
+[Date "2026.12.06"]
+[White "alice_chess"]
+[Black "bob_the_knight"]
+[Result "1-0"]
+[WhiteElo "1500"]
+[BlackElo "1480"]
+[TimeControl "600"]
+[Link "https://www.chess.com/game/live/123456789"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 1-0
+```
+
+A file can hold several games. Put a blank line between them and start each with
+its own tag block.
+
+## Games played over the board, or by someone without chess.com
+
+Give each player a handle in `White` / `Black`, then add them to
+[`players.json`](players.json) so the site can show a display name and link (or not
+link) to chess.com:
+
+```json
+{
+  "alice_chess": { "name": "Alice Tanaka" },
+  "bob_the_knight": { "name": "Bob", "chesscom": "bobby_knight_99" },
+  "visiting_player": { "name": "A. Guest", "chesscom": null }
+}
+```
+
+- The key is the handle used in the PGN, lower-case.
+- `name` is what the site displays. If omitted, the handle is shown.
+- `chesscom` is the chess.com username to link to. If omitted, it defaults to the
+  handle. Use `null` for a player with no chess.com account (no link is shown).
+
+Use this file as well if you want display names for players who do have an
+account; the PGN itself should still carry the chess.com username.
+
+## Rules of thumb
+
+- One game per `Link`. Submitting the same chess.com game twice fails the build.
+- File and folder names starting with `_` or `.` are ignored by the site. Use
+  `_template.pgn`-style names for drafts. `pgn/_example.pgn` is a reference file
+  and does not appear on the site.
+- Keep the file extension lower-case `.pgn`.
+- Comments, variations and annotations inside the movetext are fine; the site
+  only reads the tags.
+
+## Check your file before you push
+
+You need Node 18 or later.
+
+```sh
+node scripts/build.mjs
+```
+
+It prints how many games were found, or lists each problem. To look at the site
+locally afterwards:
+
+```sh
+cd _site && python3 -m http.server 8000
+# then open http://localhost:8000
+```
