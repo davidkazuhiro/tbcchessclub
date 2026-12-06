@@ -7,5 +7,6 @@
 [Result "0-1"]
 [WhiteClubElo "1520"]
 [BlackClubElo "1500"]
+[Termination "Daaayyyyddddd won by checkmate"]
 
 1. e4 c6 2. Nf3 d5 3. Bd3 Nd7 4. O-O e5 5. Nxe5 Nxe5 6. Qh5 Bd6 7. c4 Nf6 8. Qg5 Nxd3 9. Qxg7 Rg8 10. Qh6 Rxg2+ 11. Kxg2 Ke7 12. Qg5 Nf4+ 13. Kf3 dxe4+ 14. Ke3 Qb6+ 15. d4 exd3+ 16. Kd2 Qb4+ 17. Nc3 Be6 18. b3 Rg8 19. Qh4 Ng2 20. Qd4 Rg4 21. Qxa7 Bf4+ 22. Kxd3 Bf5+ 23. Ke2 Qxc3 24. Bxf4 Qd3# 0-1

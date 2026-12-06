@@ -125,7 +125,10 @@ file name (`YYYY-MM-DD_...`) keeps results predictable. Use a full `Date` rather
 ### Rating tags in the PGN files
 
 Maintainers can write each player's club rating from before the game into the PGN as
-`[WhiteClubElo "1520"]` and `[BlackClubElo "1500"]`:
+`[WhiteClubElo "1520"]` and `[BlackClubElo "1500"]`. The same command adds
+`[Termination "<winner> won by checkmate"]` when the last move ends in `#` and the game has
+no `Termination` tag yet. Other endings (resignation, time, agreed draw) cannot be read from
+the moves, so add those tags by hand; an existing `Termination` is never overwritten:
 
 ```sh
 node scripts/build.mjs --stamp

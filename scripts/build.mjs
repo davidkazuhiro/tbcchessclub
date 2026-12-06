@@ -95,9 +95,17 @@ function computeRatings(games) {
     .sort((a, b) => b.rating - a.rating || b.games - a.games || a.handle.localeCompare(b.handle));
 }
 
-// Writes [WhiteClubElo] / [BlackClubElo] (rating before the game) into each PGN.
+// Writes [WhiteClubElo] / [BlackClubElo] (rating before the game) into each PGN, and
+// [Termination "<winner> won by checkmate"] where the game ends in mate and has no Termination yet.
 // Run with: node scripts/build.mjs --stamp
-const CLUB_TAGS = /^\s*\[(WhiteClubElo|BlackClubElo)\s+"/;
+function endsInCheckmate(moveLines) {
+  let t = moveLines.map((l) => l.replace(/;.*$/, '')).join(' ');
+  t = t.replace(/\{[^}]*\}/g, ' ');
+  let prev;
+  do { prev = t; t = t.replace(/\([^()]*\)/g, ' '); } while (t !== prev);
+  const tokens = t.split(/\s+/).filter((x) => x && !/^(1-0|0-1|1\/2-1\/2|\*)$/.test(x));
+  return tokens.length > 0 && tokens[tokens.length - 1].endsWith('#');
+}
 
 async function stampPgns(games) {
   const byFile = new Map();
@@ -111,10 +119,25 @@ async function stampPgns(games) {
     const eol = raw.includes('\r\n') ? '\r\n' : '\n';
     const lines = raw.replace(/^\uFEFF/, '').split(/\r?\n/);
     // Work from the bottom so earlier line numbers stay valid.
-    for (const g of [...list].sort((a, b) => b._src.start - a._src.start)) {
+    const asc = [...list].sort((a, b) => a._src.start - b._src.start);
+    for (let i = asc.length - 1; i >= 0; i--) {
+      const g = asc[i];
       const { start, end } = g._src;
-      const block = lines.slice(start, end + 1).filter((l) => !CLUB_TAGS.test(l));
-      block.push(`[WhiteClubElo "${g.whiteBefore}"]`, `[BlackClubElo "${g.blackBefore}"]`);
+      const nextStart = i + 1 < asc.length ? asc[i + 1]._src.start : lines.length;
+      const block = lines.slice(start, end + 1);
+      const setTag = (name, value) => {
+        const at = block.findIndex((l) => new RegExp(`^\\s*\\[${name}\\s+"`).test(l));
+        const line = `[${name} "${value}"]`;
+        if (at >= 0) block[at] = line;
+        else block.push(line);
+      };
+      setTag('WhiteClubElo', g.whiteBefore);
+      setTag('BlackClubElo', g.blackBefore);
+      // Only checkmate can be read from the moves; other endings need a person to say.
+      if (!g.termination && g.winner && endsInCheckmate(lines.slice(end + 1, nextStart))) {
+        g.termination = `${g.winner} won by checkmate`;
+        setTag('Termination', g.termination);
+      }
       lines.splice(start, end + 1 - start, ...block);
     }
     const next = lines.join(eol);
