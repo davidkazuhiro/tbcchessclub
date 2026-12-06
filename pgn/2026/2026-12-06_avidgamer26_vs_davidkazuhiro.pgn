@@ -5,5 +5,7 @@
 [White "avidgamer26"]
 [Black "davidkazuhiro"]
 [Result "0-1"]
+[WhiteClubElo "1500"]
+[BlackClubElo "1500"]
 
 1. g3 d5 2. f4 Nf6 3. Nf3 d4 4. e3 Nc6 5. exd4 Nxd4 6. Bg2 e6 7. Nc3 b5 8. h4 Bc5 9. d3 b4 10. Qe2 Nxe2 11. Kxe2 bxc3 12. bxc3 O-O 13. Ng5 Rb8 14. d4 Bb7 15. dxc5 Bxg2 16. Rg1 Be4 17. Ke3 Rb5 18. Ba3 Bxc2 19. Rg2 Qd3+ 20. Kf2 Qxc3 21. Bc1 Qxa1 22. Ke3 Qxc1+ 23. Kd4 Rd8+ 24. Kc4 Bd3# 0-1

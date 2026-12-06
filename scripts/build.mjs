@@ -34,14 +34,17 @@ async function walk(dir) {
 function splitGames(text) {
   const games = [];
   let cur = null;
-  for (const line of text.replace(/^\uFEFF/, '').split(/\r?\n/)) {
+  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
     const m = line.match(/^\s*\[(\w+)\s+"((?:[^"\\]|\\.)*)"\s*\]\s*$/);
     if (m) {
       if (!cur || cur.hasMoves) {
-        cur = { tags: {}, hasMoves: false };
+        cur = { tags: {}, hasMoves: false, start: i, end: i };
         games.push(cur);
       }
       cur.tags[m[1]] = m[2].replace(/\\(["\\])/g, '$1');
+      cur.end = i;
     } else if (line.trim() && cur) {
       cur.hasMoves = true;
     }
@@ -73,6 +76,8 @@ function computeRatings(games) {
     const b = get(g.black);
     const ew = 1 / (1 + 10 ** (clamp(b.rating - w.rating) / 400));
     const sw = g.result === '1-0' ? 1 : g.result === '0-1' ? 0 : 0.5;
+    g.whiteBefore = Math.round(w.rating);
+    g.blackBefore = Math.round(b.rating);
     const dw = kFor(w) * (sw - ew);
     const db = kFor(b) * (1 - sw - (1 - ew));
     w.rating += dw;
@@ -88,6 +93,37 @@ function computeRatings(games) {
   return Object.values(table)
     .map((p) => ({ ...p, rating: Math.round(p.rating), peak: Math.round(p.peak) }))
     .sort((a, b) => b.rating - a.rating || b.games - a.games || a.handle.localeCompare(b.handle));
+}
+
+// Writes [WhiteClubElo] / [BlackClubElo] (rating before the game) into each PGN.
+// Run with: node scripts/build.mjs --stamp
+const CLUB_TAGS = /^\s*\[(WhiteClubElo|BlackClubElo)\s+"/;
+
+async function stampPgns(games) {
+  const byFile = new Map();
+  for (const g of games) {
+    if (!byFile.has(g._src.abs)) byFile.set(g._src.abs, []);
+    byFile.get(g._src.abs).push(g);
+  }
+  let changed = 0;
+  for (const [abs, list] of byFile) {
+    const raw = await readFile(abs, 'utf8');
+    const eol = raw.includes('\r\n') ? '\r\n' : '\n';
+    const lines = raw.replace(/^\uFEFF/, '').split(/\r?\n/);
+    // Work from the bottom so earlier line numbers stay valid.
+    for (const g of [...list].sort((a, b) => b._src.start - a._src.start)) {
+      const { start, end } = g._src;
+      const block = lines.slice(start, end + 1).filter((l) => !CLUB_TAGS.test(l));
+      block.push(`[WhiteClubElo "${g.whiteBefore}"]`, `[BlackClubElo "${g.blackBefore}"]`);
+      lines.splice(start, end + 1 - start, ...block);
+    }
+    const next = lines.join(eol);
+    if (next !== raw) {
+      await writeFile(abs, next);
+      changed += 1;
+    }
+  }
+  console.log(`Stamped club ratings into ${changed} file(s)`);
 }
 
 async function main() {
@@ -143,6 +179,7 @@ async function main() {
       const winner = t.Result === '1-0' ? t.White : t.Result === '0-1' ? t.Black : null;
       const loser = t.Result === '1-0' ? t.Black : t.Result === '0-1' ? t.White : null;
       games.push({
+        _src: { abs: file, start: g.start, end: g.end },
         file: rel,
         date: (t.Date || '').replace(/\./g, '-'),
         event: t.Event || '',
@@ -168,6 +205,7 @@ async function main() {
   }
 
   const ratings = computeRatings(games);
+  if (process.argv.includes('--stamp')) await stampPgns(games);
   games.sort((a, b) => b.date.localeCompare(a.date) || a.file.localeCompare(b.file));
 
   await rm(OUT, { recursive: true, force: true });
@@ -177,7 +215,7 @@ async function main() {
   await cp(path.join(ROOT, 'assets'), path.join(OUT, 'assets'), { recursive: true });
   await writeFile(
     path.join(OUT, 'data', 'games.json'),
-    JSON.stringify({ generated: new Date().toISOString(), players: playerMap, ratings, games }, null, 2),
+    JSON.stringify({ generated: new Date().toISOString(), players: playerMap, ratings, games }, (k, v) => (k === '_src' ? undefined : v), 2),
   );
   console.log(`Built ${games.length} game(s) from ${files.length} file(s) into _site/`);
 }

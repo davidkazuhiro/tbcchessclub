@@ -121,3 +121,18 @@ afterwards, and 10 once the player has reached 2400. Rating differences are capp
 Games on the same date are applied in file-name order, so putting the date first in the
 file name (`YYYY-MM-DD_...`) keeps results predictable. Use a full `Date` rather than
 `2026.12.??` where you can.
+
+### Rating tags in the PGN files
+
+Maintainers can write each player's club rating from before the game into the PGN as
+`[WhiteClubElo "1520"]` and `[BlackClubElo "1500"]`:
+
+```sh
+node scripts/build.mjs --stamp
+```
+
+Contributors do not need to add these tags. The site works them out from the results, and
+it ignores the tags when calculating, so a wrong value cannot skew the ratings. The tags
+are separate from `WhiteElo` / `BlackElo`, which keep the rating chess.com reports. If a
+game is added with an earlier date than existing ones, run the command again to refresh
+the tags on later games.
