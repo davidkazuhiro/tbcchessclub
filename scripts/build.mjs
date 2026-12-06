@@ -133,6 +133,7 @@ async function main() {
   await rm(OUT, { recursive: true, force: true });
   await mkdir(path.join(OUT, 'data'), { recursive: true });
   await cp(path.join(ROOT, 'index.html'), path.join(OUT, 'index.html'));
+  await cp(path.join(ROOT, 'robots.txt'), path.join(OUT, 'robots.txt'));
   await cp(path.join(ROOT, 'assets'), path.join(OUT, 'assets'), { recursive: true });
   await writeFile(
     path.join(OUT, 'data', 'games.json'),
