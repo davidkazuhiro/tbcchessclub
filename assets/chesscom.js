@@ -52,7 +52,8 @@
     const memberSet = new Set(members.map((m) => m.toLowerCase()));
     const signature = [...memberSet].sort().join(',');
     const now = opts.now ? opts.now() : new Date();
-    const currentYm = now.toISOString().slice(0, 7);
+    // A month counts as finished a day after it ends: chess.com's month boundary is not UTC midnight.
+    const settledYm = new Date(now.getTime() - 24 * 3600 * 1000).toISOString().slice(0, 7);
     const concurrency = opts.concurrency || 4;
     const storage = opts.storage || null;
 
@@ -116,7 +117,7 @@
         try {
           const data = await fetchWithRetry(t.url);
           games = (data.games || []).map((g) => toGame(g, memberSet)).filter(Boolean);
-          writeCache(key, games, t.ym < currentYm);
+          writeCache(key, games, t.ym < settledYm);
         } catch (e) {
           state.failed += 1;
           games = [];

@@ -24,19 +24,30 @@ pgn/*.pgn  ──►  scripts/build.mjs  ──►  _site/data/games.json  ─�
 
 ## chess.com history
 
-The page loads games from chess.com's public API in the visitor's browser
-(`assets/chesscom.js`). For every member in `players.json` it reads the monthly game
-archives, keeps only games where **both** players are club members, and merges them with the
-OTB games. Filter chips let you show or hide OTB and each chess.com game type (Bullet,
-Blitz, Rapid, Daily, and variants such as Chess960).
+Games between club members are kept in two places, so visitors only load the current month:
 
-- `config.json` → `chesscomSince` (`"2026-01"`) is the first month to load. Each month is one
-  request per member, so going further back makes the first visit slower. Use `null` to load
-  everything.
-- Finished months are cached in the visitor's browser; only the current month is requested
-  again on each visit.
-- Club ratings count the OTB games from the PGN files only, not chess.com games.
-- Test the loader with `node test/chesscom.test.mjs`.
+- **Archive (in this repository):** `archive/chesscom/YYYY-MM.pgn` holds every chess.com game
+  where both players are club members, from the start of their histories to the end of last
+  month. `archive/chesscom/manifest.json` records how far it goes. The build turns it into
+  `data/chesscom.json`.
+- **Live (in the visitor's browser):** `assets/chesscom.js` asks chess.com's public API only
+  for the months after the archive. Finished months are cached in the browser.
+
+Each archived game is the PGN chess.com provides, plus three tags: `TimeClass` (bullet, blitz,
+rapid, daily), `Rules` (`chess`, `chess960`, ...) and `EndUnix` (when it ended). The page
+filters by these, together with OTB.
+
+**Keeping the archive current** (`.github/workflows/sync-chesscom.yml`): it runs on the 2nd
+of every month, whenever `players.json` changes (a new member has older games to fetch), and
+on demand from the Actions tab. It commits any changes and redeploys the site. To run it by
+hand: `node scripts/sync-chesscom.mjs`.
+
+Until the monthly sync runs, the live part covers the extra month, so nothing goes missing.
+`config.json` → `chesscomSince` is only used when there is no archive.
+
+Club ratings count the OTB games from the PGN files only, not chess.com games.
+
+Tests: `node test/chesscom.test.mjs` and `node test/sync.test.mjs`.
 
 ## One-time setup
 

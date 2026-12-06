@@ -190,16 +190,53 @@
   render();
 
   // ---- chess.com history ----
+  // Games up to the end of last month come from the archive in this repository. Only the
+  // months after it are requested from chess.com, live.
   const members = Object.values(players)
     .map((p) => p.chesscom)
     .filter(Boolean);
-  const since = (data.config && data.config.chesscomSince) || null;
+  const configSince = (data.config && data.config.chesscomSince) || null;
 
-  if (!members.length || !window.TBCChesscom) return;
+  let archived = [];
+  let through = null;
+  try {
+    const res = await fetch('data/chesscom.json', { cache: 'no-cache' });
+    if (res.ok) {
+      const a = await res.json();
+      archived = a.games || [];
+      through = a.through || null;
+    }
+  } catch (e) { /* no archive yet: everything is loaded live */ }
+
+  const nextMonth = (ym) => {
+    const [y, m] = ym.split('-').map(Number);
+    return new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 7);
+  };
+  const liveSince = through ? nextMonth(through) : configSince;
+  const mergeOnline = (live) => {
+    const byUrl = new Map();
+    for (const g of archived) byUrl.set(g.url, g);
+    for (const g of live) byUrl.set(g.url, g);
+    return [...byUrl.values()].map(fromChesscom);
+  };
+
+  online = mergeOnline([]);
+  render();
+
+  const describe = (count) =>
+    `chess.com: ${count} game${count === 1 ? '' : 's'} between members` +
+    (through ? ` (archived through ${through}, live since ${liveSince}).` : liveSince ? ` since ${liveSince}.` : '.');
+
+  if (!members.length || !window.TBCChesscom) {
+    chesscomState = 'done';
+    if (archived.length) { status.hidden = false; status.textContent = describe(online.length); }
+    render();
+    return;
+  }
 
   chesscomState = 'loading';
   status.hidden = false;
-  status.textContent = 'Loading chess.com games…';
+  status.textContent = 'Loading the latest chess.com games…';
 
   const fetchJson = async (url) => {
     const res = await fetch(url);
@@ -215,25 +252,23 @@
 
   const result = await window.TBCChesscom.load({
     members,
-    since,
+    since: liveSince,
     fetchJson,
     storage,
     onUpdate: (u) => {
-      online = u.games.map(fromChesscom);
+      online = mergeOnline(u.games);
       status.textContent = u.total
-        ? `Loading chess.com games… ${u.done}/${u.total} months`
-        : 'Loading chess.com games…';
+        ? `Loading the latest chess.com games… ${u.done}/${u.total} months`
+        : 'Loading the latest chess.com games…';
       renderSoon();
     },
   });
 
-  online = result.games.map(fromChesscom);
+  online = mergeOnline(result.games);
   chesscomState = 'done';
   const failed = result.failed
     ? ` ${result.failed} request${result.failed === 1 ? '' : 's'} failed; reload to retry.`
     : '';
-  status.textContent =
-    `chess.com: ${online.length} game${online.length === 1 ? '' : 's'} between members` +
-    (since ? ` since ${since}` : '') + '.' + failed;
+  status.textContent = describe(online.length) + failed;
   render();
 })();

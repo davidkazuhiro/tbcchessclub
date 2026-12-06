@@ -174,6 +174,52 @@ async function stampPgns(games) {
   console.log(`Stamped club ratings into ${changed} file(s)`);
 }
 
+// Reads archive/chesscom/*.pgn (written by scripts/sync-chesscom.mjs) into compact game records.
+async function loadArchive() {
+  const dir = path.join(ROOT, 'archive', 'chesscom');
+  let files = [];
+  try {
+    files = (await readdir(dir)).filter((f) => f.endsWith('.pgn')).sort();
+  } catch {
+    return { through: null, games: [] };
+  }
+  let manifest = {};
+  try {
+    manifest = JSON.parse(await readFile(path.join(dir, 'manifest.json'), 'utf8'));
+  } catch {
+    /* no manifest: the page then falls back to config.json */
+  }
+  const out = [];
+  for (const f of files) {
+    const rel = `archive/chesscom/${f}`;
+    const parsed = splitGames(await readFile(path.join(dir, f), 'utf8'));
+    parsed.forEach((g, i) => {
+      const label = `${rel} (game ${i + 1})`;
+      const t = g.tags;
+      for (const tag of ['White', 'Black', 'Result', 'Link', 'EndUnix']) {
+        if (!t[tag]) fail(label, `missing tag [${tag}]`);
+      }
+      if (t.Result && !RESULTS.has(t.Result)) fail(label, `[Result "${t.Result}"] is not 1-0, 0-1 or 1/2-1/2`);
+      if (t.Link && !/^https?:\/\//i.test(t.Link)) fail(label, '[Link] must start with http:// or https://');
+      if (!t.White || !t.Black || !t.Link || !t.EndUnix || !RESULTS.has(t.Result || '')) return;
+      out.push({
+        source: 'chesscom',
+        type: t.Rules && t.Rules !== 'chess' ? t.Rules : t.TimeClass || 'unknown',
+        url: t.Link,
+        endTime: Number(t.EndUnix) || 0,
+        white: t.White,
+        black: t.Black,
+        result: t.Result,
+        whiteRating: num(t.WhiteElo),
+        blackRating: num(t.BlackElo),
+        timeControl: t.TimeControl || '',
+      });
+    });
+  }
+  out.sort((a, b) => b.endTime - a.endTime);
+  return { through: manifest.through || null, games: out };
+}
+
 async function main() {
   let files = [];
   try {
@@ -264,6 +310,8 @@ async function main() {
     });
   }
 
+  const archive = await loadArchive();
+
   if (errors.length) {
     console.error(`\n${errors.length} problem(s) found:\n`);
     for (const e of errors) console.error(`  - ${e}`);
@@ -284,7 +332,8 @@ async function main() {
     path.join(OUT, 'data', 'games.json'),
     JSON.stringify({ generated: new Date().toISOString(), players: playerMap, ratings, config: { chesscomSince: config.chesscomSince ?? null }, games }, (k, v) => (k === '_src' ? undefined : v), 2),
   );
-  console.log(`Built ${games.length} game(s) from ${files.length} file(s) into _site/`);
+  await writeFile(path.join(OUT, 'data', 'chesscom.json'), JSON.stringify(archive));
+  console.log(`Built ${games.length} game(s) from ${files.length} file(s) and ${archive.games.length} archived chess.com game(s) into _site/`);
 }
 
 main();
