@@ -142,6 +142,7 @@
         winner: g.winner,
         loser: g.loser,
         link: safeUrl(g.link),
+        pgn: g.pgn || '',
       }));
     }
     return (source === 'lichess' ? lichessGames : online)
@@ -157,7 +158,70 @@
           winner: draw ? null : g.result === '1-0' ? g.white : g.black,
           loser: draw ? null : g.result === '1-0' ? g.black : g.white,
           link: safeUrl(g.url),
+          pgn: g.pgn || '',
+          lichessId: g.source === 'lichess' ? lichessIdOf(g.url) : '',
         };
+      });
+  }
+
+  // ---- In-page game viewer (lichess-pgn-viewer, loaded the first time a game is opened) ----
+  const VIEWER_DIR = 'assets/vendor/lichess-pgn-viewer/';
+  let viewerLib = null;
+  function loadViewer() {
+    if (!viewerLib) {
+      const css = document.createElement('link');
+      css.rel = 'stylesheet';
+      css.href = VIEWER_DIR + 'lichess-pgn-viewer.css';
+      document.head.appendChild(css);
+      viewerLib = import('./vendor/lichess-pgn-viewer/lichess-pgn-viewer.min.js').then((m) => m.default);
+      viewerLib.catch(() => { viewerLib = null; });
+    }
+    return viewerLib;
+  }
+
+  const lichessIdOf = (url) => {
+    const m = /^https:\/\/lichess\.org\/([A-Za-z0-9]{8,12})\/?$/.exec(String(url || ''));
+    return m ? m[1] : '';
+  };
+
+  async function pgnFor(e) {
+    if (e.pgn) return e.pgn;
+    if (!e.lichessId) throw new Error('no pgn');
+    const res = await fetch(`https://lichess.org/game/export/${encodeURIComponent(e.lichessId)}?clocks=true&evals=false&opening=true`, {
+      headers: { Accept: 'application/x-chess-pgn' },
+    });
+    if (!res.ok) throw new Error(res.status);
+    return res.text();
+  }
+
+  function toggleViewer(tr, btn, e) {
+    const next = tr.nextElementSibling;
+    if (next && next.classList.contains('viewer-row')) {
+      next.remove();
+      btn.textContent = 'View';
+      btn.setAttribute('aria-expanded', 'false');
+      return;
+    }
+    const vr = el('tr', 'viewer-row');
+    const td = el('td');
+    td.colSpan = 6;
+    const box = el('div', 'viewer-box');
+    const msg = el('p', 'muted', 'Loading game…');
+    box.appendChild(msg);
+    td.appendChild(box);
+    vr.appendChild(td);
+    tr.after(vr);
+    btn.textContent = 'Hide';
+    btn.setAttribute('aria-expanded', 'true');
+    Promise.all([loadViewer(), pgnFor(e)])
+      .then(([LPV, pgn]) => {
+        if (!vr.isConnected) return;
+        const board = el('div', 'lpv-host');
+        box.replaceChildren(board);
+        LPV(board, { pgn, showPlayers: true, showClocks: true, lichess: false, orientation: 'white' });
+      })
+      .catch(() => {
+        if (vr.isConnected) msg.textContent = 'Could not load this game. Use the ↗ link to open it on its own site.';
       });
   }
 
@@ -177,12 +241,21 @@
     tr.append(winTd, loseTd);
     tr.appendChild(el('td', 'result', draw ? 'Draw ½–½' : e.result.replace('-', '–')));
     tr.appendChild(el('td', 'colours', `${nameOf(e.white, platform)} (W) v ${nameOf(e.black, platform)} (B)`));
-    const linkTd = el('td');
+    const linkTd = el('td', 'actions');
+    if (e.pgn || e.lichessId) {
+      const b = el('button', 'view-btn', 'View');
+      b.type = 'button';
+      b.setAttribute('aria-expanded', 'false');
+      b.addEventListener('click', () => toggleViewer(tr, b, e));
+      linkTd.appendChild(b);
+    }
     if (e.link) {
-      const a = el('a', null, 'View');
+      const a = el('a', 'ext-link', e.pgn || e.lichessId ? '↗' : 'Open');
       a.href = e.link;
       a.target = '_blank';
       a.rel = 'noopener';
+      a.title = 'Open the game page';
+      a.setAttribute('aria-label', 'Open the game page in a new tab');
       linkTd.appendChild(a);
     }
     tr.appendChild(linkTd);

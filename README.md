@@ -53,6 +53,15 @@ Lichess for the games between those two (one request at a time, as Lichess asks)
 current ratings come from its public profile API, fetched the first time a Lichess type is
 opened. If the volume of games grows, an archive like the chess.com one can be added.
 
+## Game viewer
+
+Each match has a **View** button that opens the game on the page, with move list, clocks, keyboard
+navigation and a menu entry for analysis on Lichess. It uses
+[lichess-pgn-viewer](https://github.com/lichess-org/pgn-viewer) 2.4.5 (GPL-3.0), copied unmodified into
+`assets/vendor/lichess-pgn-viewer/` and loaded only when a game is first opened. OTB and archived chess.com
+games carry their PGN in the built data; current-month chess.com games use the PGN from the chess.com API;
+Lichess games are fetched from Lichess when opened. The ↗ link opens the game on its own site.
+
 ## Rankings
 
 The page has OTB, Chess.com and Lichess tabs with a sub-tab for each category. The Club Ranking follows the open category: club Elo for OTB (calculated, `assets/rating.js`),

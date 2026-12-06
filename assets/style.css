@@ -71,3 +71,16 @@ td.num { font-variant-numeric: tabular-nums; }
   border: 1px solid var(--line); background: transparent; color: var(--muted);
 }
 .chip[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+
+/* In-page game viewer */
+.actions { white-space: nowrap; }
+.view-btn {
+  font: inherit; font-size: .85rem; cursor: pointer;
+  padding: .15rem .6rem; border-radius: 999px;
+  border: 1px solid var(--accent); background: transparent; color: var(--accent);
+}
+.view-btn[aria-expanded="true"] { background: var(--accent); color: var(--bg); }
+.ext-link { margin-left: .5rem; text-decoration: none; }
+.viewer-row > td { padding: .5rem 0 1rem; }
+.viewer-box { position: sticky; left: 0; box-sizing: border-box; width: calc(100vw - 2rem); max-width: 640px; }
+.lpv-host { width: 100%; }

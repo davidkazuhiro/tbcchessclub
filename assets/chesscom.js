@@ -7,7 +7,7 @@
   'use strict';
 
   const API = 'https://api.chess.com/';
-  const CACHE_PREFIX = 'tbc:chesscom:v1:';
+  const CACHE_PREFIX = 'tbc:chesscom:v2:';
 
   // Standard chess is split by time class (bullet, blitz, rapid, daily).
   // Variants (chess960, kingofthehill, ...) are their own type.
@@ -35,6 +35,7 @@
       blackRating: b.rating || null,
       timeControl: raw.time_control || '',
       rated: !!raw.rated,
+      pgn: typeof raw.pgn === 'string' ? raw.pgn : '',
     };
   }
 

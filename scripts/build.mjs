@@ -54,6 +54,11 @@ function splitGames(text) {
       cur.hasMoves = true;
     }
   }
+  // The text of each game, for the in-page viewer.
+  games.forEach((g, i) => {
+    const next = i + 1 < games.length ? games[i + 1].start : lines.length;
+    g.text = lines.slice(g.start, next).join('\n').trim();
+  });
   return games;
 }
 
@@ -152,6 +157,7 @@ async function loadArchive() {
         whiteRating: num(t.WhiteElo),
         blackRating: num(t.BlackElo),
         timeControl: t.TimeControl || '',
+        pgn: g.text,
       });
     });
   }
@@ -245,6 +251,7 @@ async function main() {
         blackElo: num(t.BlackElo),
         timeControl: t.TimeControl || '',
         termination: t.Termination || '',
+        pgn: g.text,
       });
     });
   }
